@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Jays Stats Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --surface: #12161e;
+    --surface2: #1a1f2b;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --text2: #8891a4;
+    --text3: #505868;
+    --jays-blue: #134A8E;
+    --jays-blue-bright: #1d6fd4;
+    --jays-red: #E8002D;
+    --accent: #1d6fd4;
+    --accent-glow: rgba(29,111,212,0.18);
+    --batting: #1d6fd4;
+    --batting-bg: rgba(29,111,212,0.1);
+    --pitching: #d44a1d;
+    --pitching-bg: rgba(212,74,29,0.1);
+    --fielding: #1da86b;
+    --fielding-bg: rgba(29,168,107,0.1);
+    --composite: #9b6dd4;
+    --composite-bg: rgba(155,109,212,0.1);
+    --new: #d4b81d;
+    --new-bg: rgba(212,184,29,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--jays-blue);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    letter-spacing: -0.5px;
+  }
+  .header-title {
+    font-size: 15px; font-weight: 600;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .header-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    margin-left: auto;
+  }
+
+  /* Tab bar */
+  .tab-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 12px;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab-pill {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+  }
+  .tab-pill.active { color: var(--text); }
+  .tab-pill[data-tab="batting"].active { border-color: var(--batting); }
+  .tab-pill[data-tab="pitching"].active { border-color: var(--pitching); }
+  .tab-pill[data-tab="fielding"].active { border-color: var(--fielding); }
+  .tab-pill[data-tab="composite"].active { border-color: var(--composite); }
+  .tab-pill[data-tab="brainstorm"].active { border-color: var(--new); color: var(--new); }
+
+  /* Main content */
+  .main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 16px 12px 100px;
+  }
+
+  /* Search */
+  .search-wrap {
+    position: relative;
+    margin-bottom: 16px;
+  }
+  .search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text3); font-size: 14px; pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 12px 11px 36px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--border2); }
+  .search-input::placeholder { color: var(--text3); }
+
+  /* Metric cards grid */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+  }
+  .metric-card:active { transform: scale(0.97); }
+  .metric-card.selected {
+    border-color: var(--card-accent);
+    background: var(--surface2);
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-accent);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .metric-card.selected::before { opacity: 1; }
+
+  .card-acronym {
+    font-family: 'Space Mono', monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+  .card-name {
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .card-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  /* Detail panel */
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 8px;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .detail-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .detail-acronym {
+    font-family: 'Space Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .detail-fullname {
+    font-size: 13px;
+    color: var(--text2);
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .detail-section {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .detail-section:last-child { border-bottom: none; }
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .section-text {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.65;
+  }
+  .formula-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  /* Scale bar */
+  .scale-wrap { margin-top: 6px; }
+  .scale-track {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    position: relative;
+    margin-bottom: 6px;
+  }
+  .scale-fill {
+    height: 100%;
+    border-radius: 2px;
+    position: relative;
+  }
+  .scale-fill::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -3px;
+    width: 2px; height: 10px;
+    background: inherit;
+    border-radius: 1px;
+  }
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Jays tag */
+  .jays-section {
+    background: rgba(19,74,142,0.12);
+    border-top: 1px solid rgba(29,111,212,0.2);
+  }
+  .jays-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--batting);
+  }
+  .jays-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--jays-red);
+    flex-shrink: 0;
+  }
+
+  /* Brainstorm */
+  .idea-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .idea-card.open { border-color: var(--border2); }
+
+  .idea-header {
+    padding: 16px;
+    cursor: pointer;
+    -webkit-user-select: none; user-select: none;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .idea-header:active { background: var(--surface2); }
+  .idea-header-text { flex: 1; }
+  .idea-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .idea-subtitle {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+  .idea-tag-pill {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--new-bg);
+    color: var(--new);
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .chevron-icon {
+    font-size: 12px;
+    color: var(--text3);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .idea-card.open .chevron-icon { transform: rotate(180deg); }
+
+  .idea-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 16px;
+  }
+  .idea-card.open .idea-body { display: block; }
+  .idea-body p {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+  .idea-body p:last-child { margin-bottom: 0; }
+  .idea-body strong { color: var(--text); font-weight: 600; }
+
+  .player-chips {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .player-chip {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+  }
+
+  /* Empty */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text3);
+    font-size: 14px;
+  }
+
+  /* Bottom nav (optional safe area) */
+  .safe-bottom { height: env(safe-area-inset-bottom, 0px); }
+
+  /* How to use tip */
+  .tip-bar {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .tip-bar span { color: var(--text2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="logo-mark">TOR</div>
+    <div>
+      <div class="header-title">Jays Stats Lab</div>
+    </div>
+    <div class="header-sub">2026</div>
+  </div>
+</div>
+
+<div class="tab-bar" id="tabBar">
+  <button class="tab-pill active" data-tab="batting" onclick="switchTab('batting')">Batting</button>
+  <button class="tab-pill" data-tab="pitching" onclick="switchTab('pitching')">Pitching</button>
+  <button class="tab-pill" data-tab="fielding" onclick="switchTab('fielding')">Fielding</button>
+  <button class="tab-pill" data-tab="composite" onclick="switchTab('composite')">Composite</button>
+  <button class="tab-pill" data-tab="brainstorm" onclick="switchTab('brainstorm')">New Metrics ✦</button>
+</div>
+
+<div class="main">
+  <div id="tab-batting">
+    <div class="tip-bar"><span>Tap any metric card</span> to expand its full definition, formula, and Blue Jays context.</div>
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" placeholder="Search batting metrics…" oninput="filterMetrics(this.value,'batting')" id="search-batting">
+    </div>
+    <div class="metrics-grid" id="grid-batting"></div>
+    <div id="detail-batting"></div>
+  </div>
+
+  <div id="tab-pitching" style="display:none">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" placeholder="Search pitching metrics…" oninput="filterMetrics(this.value,'pitching')" id="search-pitching">
+    </div>
+    <div class="metrics-grid" id="grid-pitching"></div>
+    <div id="detail-pitching"></div>
+  </div>
+
+  <div id="tab-fielding" style="display:none">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" placeholder="Search fielding metrics…" oninput="filterMetrics(this.value,'fielding')" id="search-fielding">
+    </div>
+    <div class="metrics-grid" id="grid-fielding"></div>
+    <div id="detail-fielding"></div>
+  </div>
+
+  <div id="tab-composite" style="display:none">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" placeholder="Search composite metrics…" oninput="filterMetrics(this.value,'composite')" id="search-composite">
+    </div>
+    <div class="metrics-grid" id="grid-composite"></div>
+    <div id="detail-composite"></div>
+  </div>
+
+  <div id="tab-brainstorm" style="display:none">
+    <div class="tip-bar"><span>Tap a card</span> to expand the full concept — each proposes a new metric built around what makes the 2026 Blue Jays analytically unique.</div>
+    <div id="brainstorm-cards"></div>
+  </div>
+</div>
+
+<div class="safe-bottom"></div>
+
+<script>
+const METRICS = {
+  batting: [
+    { acronym:'OBP', name:'On-Base Percentage', purpose:'Measures how frequently a batter reaches base by any means other than an error or fielder\'s choice.', formula:'(H + BB + HBP) / (AB + BB + HBP + SF)', reveals:'The single best predictor of run creation. Values a walk the same as a single — keeps the line moving.', scale:{ low:'.280', avg:'.320', elite:'.400+', fill:52 }, jays:'Ernie Clement\'s contact-first approach — slapping singles and working counts — is directly optimised for OBP, especially from the bottom of the order.' },
+    { acronym:'SLG', name:'Slugging Percentage', purpose:'Measures total bases per at-bat, weighting extra-base hits higher.', formula:'(1B + 2×2B + 3×3B + 4×HR) / AB', reveals:'Pure power output. Captures the difference between a single and a homer — something batting average ignores entirely.', scale:{ low:'.350', avg:'.420', elite:'.550+', fill:55 }, jays:'Vladdy Guerrero Jr. — 8 postseason HRs, 1.289 OPS in 2025 — is the engine here. SLG explains why he\'s irreplaceable at the heart of the order.' },
+    { acronym:'OPS', name:'On-Base Plus Slugging', purpose:'Quick composite combining OBP and SLG to approximate overall offensive value.', formula:'OBP + SLG', reveals:'A fast, reasonably predictive shorthand. Above .800 is good; above .900 is elite. Slightly over-weights SLG.', scale:{ low:'.650', avg:'.750', elite:'.950+', fill:60 }, jays:'Vladdy posted a 1.289 OPS in the 2025 postseason. Springer — the team\'s 2025 MVP — was an OPS standout, with the DH role keeping him fresh for October.' },
+    { acronym:'OPS+', name:'OPS Plus', purpose:'Park- and league-adjusted OPS, scaled so 100 = exactly league average.', formula:'100 × (OBP/lgOBP + SLG/lgSLG − 1), park-adjusted', reveals:'Compare hitters across eras, parks, and leagues. 130 = 30% above average. More meaningful than raw OPS.', scale:{ low:'80', avg:'100', elite:'150+', fill:58 }, jays:'Crucial for evaluating whether Kazuma Okamoto\'s NPB production truly translates — OPS+ normalises the run environment gap between Japan and MLB.' },
+    { acronym:'wRC+', name:'Weighted Runs Created Plus', purpose:'The gold standard batting metric — total offensive contribution vs. league average, fully park- and era-adjusted.', formula:'Scaled from wRAA, park factor, and league average run rate — 100 = average', reveals:'Weights each outcome by its actual run value. A walk < a single < a double. 150 = 50% above average. More precise than OPS+.', scale:{ low:'80', avg:'100', elite:'150+', fill:62 }, jays:'The honest measure of whether Gimenez\'s elite glove justifies his .210 bat. His wRC+ drag on the lineup is the key offensive question entering 2026.' },
+    { acronym:'BABIP', name:'Batting Avg on Balls In Play', purpose:'How often a ball put in play (excl. HRs) becomes a hit. Reveals luck or unsustainable results.', formula:'(H − HR) / (AB − K − HR + SF)', reveals:'League avg ~.300. Very high (.370+) = often lucky. Very low (.230) = bad luck or shifts. Used to predict regression.', scale:{ low:'.250', avg:'.300', elite:'.370+', fill:45 }, jays:'Clement\'s contact style — opposite-field slaps and grounders — makes his BABIP worth tracking. Speedy contact hitters can legitimately sustain higher BABIP.' },
+    { acronym:'xBA', name:'Expected Batting Average', purpose:'Statcast-based expected BA from exit velocity and launch angle — ignores luck and defense.', formula:'Calibrated from Statcast exit velo + launch angle vs. historical outcomes', reveals:'xBA >> BA = unlucky or shifted against. xBA << BA = lucky or elite speed. Predicts regression or improvement.', scale:{ low:'.220', avg:'.260', elite:'.310+', fill:50 }, jays:'Lets the front office assess Clement and Gimenez\'s approach quality independent of whether balls found gaps or not.' },
+    { acronym:'xSLG', name:'Expected Slugging', purpose:'Statcast\'s expected slugging from contact quality — removes park effects and luck.', formula:'Calibrated from Statcast exit velo + launch angle vs. historical power outcomes', reveals:'High exit velo but low SLG = unlucky. Reveals true power level independent of where balls land.', scale:{ low:'.350', avg:'.430', elite:'.550+', fill:53 }, jays:'Okamoto\'s xSLG will be the early signal of whether his NPB power translates before counting stats accumulate.' },
+    { acronym:'ISO', name:'Isolated Power', purpose:'Pure raw power measure — extra bases above singles per at-bat.', formula:'SLG − AVG  (or: (2B + 2×3B + 3×HR) / AB)', reveals:'Strips out singles noise. A .250 hitter with ISO .250 is more valuable than a .280 hitter with ISO .120.', scale:{ low:'.100', avg:'.165', elite:'.250+', fill:50 }, jays:'Clarifies lineup construction — which spots need ISO (Vladdy, Barger, Okamoto) vs. OBP-first bats (Clement, Straw, Lukes).' },
+    { acronym:'BB%', name:'Walk Rate', purpose:'Percentage of plate appearances ending in a walk — measures pitch recognition and discipline.', formula:'BB / PA', reveals:'Directly tied to OBP. Elite (12%+) = patient hitters who work counts. Walks don\'t regress like BABIP-driven hits.', scale:{ low:'5%', avg:'8.5%', elite:'13%+', fill:50 }, jays:'Springer\'s veteran plate discipline in high-leverage postseason moments was a defining narrative of Toronto\'s 2025 AL pennant run.' },
+    { acronym:'K%', name:'Strikeout Rate', purpose:'Percentage of plate appearances ending in a strikeout — measures contact ability and swing decision quality.', formula:'K / PA', reveals:'High K% (25%+) reduces RISP opportunities. Low K% keeps the line moving. Arm-angle pitchers uniquely spike opposing K%.', scale:{ low:'25%+', avg:'22%', elite:'8%', fill:40 }, jays:'Yesavage (7.11 ft release) and Rogers (1.33 ft, −61°) both cause unusual K% spikes. The entire Jays pitching strategy is built around optical deception.' },
+    { acronym:'wOBA', name:'Weighted On-Base Average', purpose:'Most accurate single-number batting metric — assigns each outcome its actual run value weight.', formula:'Linear weights × (uBB, HBP, 1B, 2B, 3B, HR) / PA', reveals:'.340 = average, .400 = excellent. Corrects OBP\'s equal treatment of walk and single. Directly translates into run creation.', scale:{ low:'.290', avg:'.320', elite:'.400+', fill:55 }, jays:'Definitive comparison metric for Clement, Gimenez, and the lower half of the order. Gimenez\'s glove needs a wOBA that at minimum doesn\'t bleed runs.' },
+  ],
+  pitching: [
+    { acronym:'ERA', name:'Earned Run Average', purpose:'Traditional runs-allowed measure per 9 innings, excluding unearned runs.', formula:'(ER / IP) × 9', reveals:'Useful but noisy — heavily influenced by defense, park, and sequencing luck. A baseline starting point only.', scale:{ low:'5.00', avg:'4.20', elite:'2.50', fill:40 }, jays:'Rogers posted 1.98 ERA in 2025, but his true value is better told by xERA — his submarine style depends heavily on soft contact outcomes that ERA doesn\'t capture.' },
+    { acronym:'FIP', name:'Fielding Independent Pitching', purpose:'Defense-removed version of ERA — only pitcher-controlled outcomes.', formula:'((13×HR + 3×(BB+HBP) − 2×K) / IP) + FIP constant', reveals:'What ERA "should" be based on strikeouts, walks, HRs only. Identifies pitchers whose ERA is misleadingly high or low due to defense.', scale:{ low:'5.00', avg:'4.20', elite:'2.50', fill:42 }, jays:'Gausman (1.06 WHIP, 189 Ks) should show a tight ERA-FIP gap. Rogers is fascinating here — his near-zero barrel rate keeps the HR component elite.' },
+    { acronym:'xERA', name:'Expected ERA', purpose:'Statcast-based expected ERA from quality of contact allowed — purer than FIP.', formula:'Derived from exit velo, launch angle, and K/BB rates allowed', reveals:'Goes further than FIP by incorporating contact quality, not just counting HRs. A hard-hit pitcher who gets lucky will have high xERA despite a good ERA.', scale:{ low:'5.00', avg:'4.20', elite:'2.50', fill:42 }, jays:'The perfect stat for Rogers — his 100th-percentile barrel rate against (2.1%) and 99th-percentile exit velo against (85.8 mph) are the input signals that explain his value.' },
+    { acronym:'WHIP', name:'Walks + Hits Per Inning', purpose:'Baserunners allowed per inning — combines walk and hit rates.', formula:'(BB + H) / IP', reveals:'Below 1.00 = excellent. Above 1.40 = poor. Imperfect — doesn\'t distinguish homer from single.', scale:{ low:'1.50', avg:'1.25', elite:'0.90', fill:55 }, jays:'Gausman\'s 1.06 WHIP anchored the rotation in 2025. Rogers\' career 0.94 WHIP across 81 appearances shows how his delivery keeps hitters from barreling anything.' },
+    { acronym:'K%', name:'Strikeout Rate (pitching)', purpose:'Percentage of batters faced who strike out — primary indicator of a pitcher\'s stuff.', formula:'K / BF', reveals:'High K% (28%+) is the most stable positive pitching skill. Strikeouts don\'t depend on defense.', scale:{ low:'15%', avg:'23%', elite:'32%+', fill:58 }, jays:'Yesavage\'s 7.11-ft release vs Rogers\' 1.33-ft creates a 5\'10" gap. The Jays\' K strategy is built on optical deception — neither pitcher can be replicated by Trajekt machines.' },
+    { acronym:'BB%', name:'Walk Rate (pitching)', purpose:'Percentage of batters faced who walk — measures command and control.', formula:'BB / BF', reveals:'Below 6% is excellent. Free passes are the most damaging thing a pitcher can give. Rogers\' 2.3% walk rate in 2025 was 100th percentile.', scale:{ low:'10%', avg:'8%', elite:'4%', fill:50 }, jays:'Rogers doesn\'t strike batters out, but he never gives free bases. His K%-BB% spread is unusual for his K rate — it works because soft contact is consistent.' },
+    { acronym:'GB%', name:'Ground Ball Rate', purpose:'Percentage of balls in play hit on the ground. High GB% pitchers suppress homers and need elite infield defense.', formula:'Ground balls / Balls in play', reveals:'Ground balls are less likely to become runs than fly balls. 55%+ GB% pitchers are infield-defense dependent.', scale:{ low:'35%', avg:'45%', elite:'58%+', fill:50 }, jays:'Rogers\' 61.6% GB rate (98th pct) is the perfect complement to Gimenez-Clement. The Jays\' pitching and infield defense strategies explicitly converge here.' },
+    { acronym:'Barrel%', name:'Barrel Rate Against', purpose:'Percentage of batted balls that qualify as "barreled" — hit hard at an optimal angle.', formula:'% of batted balls with exit velo ≥ 98 mph meeting angle criteria', reveals:'Low barrel rate against = consistently inducing weak contact. The single best indicator of a contact-management pitcher\'s true quality.', scale:{ low:'10%+', avg:'6%', elite:'2%', fill:65 }, jays:'Rogers allowed barrels on just 2.1% of batted balls (100th percentile) in 2025 — lowest in baseball. One number explains his entire value. His arm angle prevents batters getting through the zone with authority.' },
+    { acronym:'Release Pt', name:'Release Point Height', purpose:'Vertical height (feet from ground) at which a pitcher releases the ball — drives visual deception and pitch plane.', formula:'Measured directly by Statcast — no formula, a raw physical measurement', reveals:'Extreme release points are hard to replicate on pitching machines. Higher = steep downward plane. Lower (submarine) = unusual movement below the knees.', scale:{ low:'4 ft', avg:'6 ft', elite:'7+ ft or <2 ft', fill:70 }, jays:'The Jays have the highest (Yesavage 7.11 ft) AND lowest (Rogers 1.33 ft) release points in MLB. Trajekt machines cannot simulate either — a unique preparation advantage.' },
+    { acronym:'Arm Angle', name:'Arm Angle (degrees)', purpose:'The angle of the pitcher\'s arm slot at release. Negative = below horizontal (submarine).', formula:'Statcast geometric measurement — angle of forearm relative to horizontal at release', reveals:'Most pitchers throw 10°–40°. Extreme angles cause visual disruption. Rogers\' −61° is the most extreme in baseball. The next lowest is −4°.', scale:{ low:'−4°', avg:'20°', elite:'−61° or 60°+', fill:80 }, jays:'Chase Lee (also recently acquired) averages −4° — 6th lowest in MLB. No Jays pitcher with 500+ pitches last year averaged below 30° before Rogers/Lee. The most diverse arm-angle bullpen in baseball.' },
+    { acronym:'Spin Rate', name:'Spin Rate (RPM)', purpose:'How fast a pitch rotates — affects movement profile and deception.', formula:'Measured by Statcast/TrackMan — rotations per minute', reveals:'High spin on a fastball creates perceived "rise." High spin on a breaker = sharper break. Pairs with release point to explain why certain pitchers are hard to square up.', scale:{ low:'1800 rpm', avg:'2200 rpm', elite:'2700+ rpm', fill:55 }, jays:'Yesavage\'s release point combined with his spin characteristics is what makes his K rate possible — batters trained on typical arm slots swing too early or too late.' },
+    { acronym:'LI', name:'Leverage Index', purpose:'Context-based measure of how high-stakes a pitcher\'s appearances are — how much a game is on the line.', formula:'Ratio of current win probability sensitivity to average game sensitivity (1.0 = average)', reveals:'A reliever with LI > 1.8 is used almost exclusively in high-leverage spots. Tells you if a pitcher\'s ERA is earned in easy or hard situations.', scale:{ low:'0.5', avg:'1.0', elite:'2.0+', fill:65 }, jays:'With Hoffman closing, Rogers in a setup role, and Varland swingmanning, LI will reveal whether Schneider\'s deployment philosophy matches his stated matchup-first approach.' },
+  ],
+  fielding: [
+    { acronym:'DRS', name:'Defensive Runs Saved', purpose:'Estimates runs saved compared to an average fielder at the same position.', formula:'Multi-component: range (+/−), arm, double plays, catcher stealing, outfield routes', reveals:'Positive = above average. 10+ = Gold Glove caliber. Captures range, arm, decision-making, and positioning.', scale:{ low:'−5', avg:'0', elite:'15+', fill:55 }, jays:'Clement led MLB with 22 DRS in 2025. Gimenez had 9 DRS at 2B before moving to SS. Kirk ranked 3rd among catchers at 9 DRS. The most decorated defensive team in baseball.' },
+    { acronym:'OAA', name:'Outs Above Average', purpose:'Statcast\'s primary fielding metric — outs made vs. expected given identical opportunities.', formula:'Σ(outs made on plays of given difficulty) − Σ(expected outs at those difficulty levels)', reveals:'Ball-tracking data, not subjective judgment. Opportunity-adjusted — fewer hard chances isn\'t penalised. The most objective defensive metric.', scale:{ low:'−5', avg:'0', elite:'10+', fill:60 }, jays:'Gimenez had 10 OAA at 2B before his positional switch. Clement posted 5 OAA at 3B. The Jays\' infield OAA total was one of the best in the AL in 2025.' },
+    { acronym:'UZR', name:'Ultimate Zone Rating', purpose:'Divides the field into zones and measures a fielder\'s ball-conversion rate vs. league average in each zone.', formula:'Weighted sum of range (RngR) + errors (ErrR) + double plays (DPR) + arm (ARM) components', reveals:'Best aggregated over multiple years — single-season UZR is noisy. Component breakdown identifies where a fielder is elite vs. merely average.', scale:{ low:'−10', avg:'0', elite:'15+', fill:52 }, jays:'Clement\'s transition from utility roles to full-time 2B in 2026 means the sample will finally be clean enough to identify his zone strengths precisely.' },
+    { acronym:'ARM', name:'Arm Runs Saved', purpose:'Runs saved by a fielder\'s arm, relative to league average — part of UZR and DRS.', formula:'Based on baserunner advancement and outs on throws vs. league average by situation', reveals:'Identifies outfield threats and catcher arm strength. A strong arm suppresses baserunner aggression even without making a throw.', scale:{ low:'−8', avg:'0', elite:'8+', fill:50 }, jays:'Addison Barger has one of the best throwing arms in the majors — often cited by scouts — which becomes a weapon in right field even when his profile is primarily offensive.' },
+    { acronym:'Framing', name:'Catcher Framing Runs', purpose:'Runs saved by converting borderline pitches into called strikes through good receiving technique.', formula:'Calibrated from pitch-by-pitch Statcast data: value of called ball/strike vs. league-average rate at same location', reveals:'Elite framers add 10–15 runs per year — equivalent to a solid lineup bat. The most undervalued defensive skill in baseball.', scale:{ low:'−10', avg:'0', elite:'10+', fill:55 }, jays:'Kirk\'s framing specifically amplifies arm-angle pitchers like Rogers and Yesavage — borderline pitches from unusual release points are already hard to read, and good framing extends that advantage.' },
+    { acronym:'dWAR', name:'Defensive WAR', purpose:'The defensive component of WAR — total fielding value above average in wins.', formula:'Derived from DRS or UZR depending on system (Baseball-Reference vs FanGraphs)', reveals:'Converts fielding quality into the same wins framework as offensive WAR. A player with −0.5 oWAR but +2.0 dWAR is net positive.', scale:{ low:'−1.5', avg:'0', elite:'2.0+', fill:60 }, jays:'Clement led MLB with 2.9 dWAR in 2025 — the number that makes his modest offensive line genuinely valuable in total WAR context. The key metric justifying the Clement-Gimenez pairing.' },
+  ],
+  composite: [
+    { acronym:'WAR', name:'Wins Above Replacement', purpose:'Total player value — batting, fielding, baserunning, position — vs. a freely-available replacement-level player.', formula:'(Batting + Fielding + Baserunning + Position adj + League adj) / Runs per win', reveals:'2 WAR = starter, 4+ = All-Star, 6+ = MVP candidate. The best cross-position comparison tool. Clement\'s true value becomes obvious when dWAR is included.', scale:{ low:'0', avg:'2.0', elite:'6.0+', fill:55 }, jays:'The entire case for the Clement-Gimenez middle infield rests on WAR — modest offensive profiles that combine with elite dWAR to produce genuinely valuable total players.' },
+    { acronym:'WPA', name:'Win Probability Added', purpose:'How much a player\'s actions shift their team\'s probability of winning — summed over the season.', formula:'Σ(Win probability after play − Win probability before play)', reveals:'Captures clutch performance — a 9th inning homer when down by 1 is worth far more WPA than the same homer in a blowout.', scale:{ low:'−2.0', avg:'0', elite:'4.0+', fill:58 }, jays:'Vladdy\'s 2025 postseason (8 HRs, 15 RBIs, .397) almost certainly produced elite WPA in the ALCS and World Series. WPA is the theoretical underpinning for the HDRI new metric concept.' },
+    { acronym:'LI', name:'Leverage Index (batting)', purpose:'Game-state stakes of a plate appearance — how much win probability can swing.', formula:'(Variance in win probability achievable) / (Average variance across all game states)', reveals:'Combined with WPA, reveals true clutch performance. High WPA in high-LI = genuine clutch. Low WPA despite high LI = underperformance in big moments.', scale:{ low:'0.5', avg:'1.0', elite:'2.0+', fill:60 }, jays:'Springer, Vladdy, and Barger all elevated in big moments per 2025 reporting. LI-weighted WPA formally tests whether that narrative is real and repeatable.' },
+    { acronym:'RE24', name:'Run Expectancy 24', purpose:'Change in run expectancy a player causes, across all 24 base-out states.', formula:'Σ(Run expectancy after − before play + runs scored)', reveals:'Better than RBI for measuring RISP productivity — accounts for the base-out state, not just whether a runner scored.', scale:{ low:'−10', avg:'0', elite:'30+', fill:55 }, jays:'The ideal RISP metric. Would confirm whether Clement\'s postseason record (30 hits, .411 avg) was genuinely adding run expectancy, or clustering in lower-leverage situations.' },
+    { acronym:'pLI', name:'Average Leverage Index', purpose:'Average leverage of all situations a pitcher appeared in — measures how often they were trusted in high-stakes spots.', formula:'Σ(LI of each appearance) / number of appearances', reveals:'A reliever with pLI 2.0+ is being used as a true closer/fireman. Shows where in the managerial hierarchy a pitcher sits — regardless of official role label.', scale:{ low:'0.5', avg:'1.0', elite:'1.8+', fill:60 }, jays:'With Rogers, Varland, and Hoffman competing for late innings, pLI will track whether Schneider\'s deployment matches his stated matchup-first bullpen philosophy.' },
+    { acronym:'Swing%', name:'Swing Rate (zone/chase)', purpose:'Zone Swing% (swings on pitches in the zone) and Chase% (swings outside the zone).', formula:'Chase%: swings on balls / total balls outside zone — Z-Swing%: swings on strikes / total strikes', reveals:'Low chase = discipline. High zone contact = ability to drive strikes. Combined, reveals whether a batter\'s approach is genuinely disciplined.', scale:{ low:'Chase: 35%+', avg:'Chase: ~28%', elite:'Chase: <20%', fill:45 }, jays:'Clement and Gimenez\'s contact approach is best evaluated here. Rogers and Yesavage also directly spike opposing chase% — hitters can\'t read the delivery early enough to lay off.' },
+  ],
+};
+
+const BRAINSTORM = [
+  {
+    title: 'xOPS by contact angle & location',
+    tag: 'Batting',
+    short: 'An xG-style expected OPS based on where in the strike zone contact is made and the directional spray angle.',
+    body: `<p>The gap in current analytics: we know exit velocity and launch angle, but we don't systematically model <strong>the bat-entry angle relative to pitch trajectory</strong> and how it interacts with contact zone location.</p>
+<p><strong>The concept:</strong> Group all batted balls by (a) contact location on the bat, (b) pitch zone quadrant, and (c) spray angle. Build a run-expectancy lookup — essentially the batting equivalent of xG in football. A batter who consistently contacts the ball in high-expectancy zones, even on modest exit velocities, would score well.</p>
+<p><strong>Why it matters for the Jays:</strong> Ernie Clement's entire value is making contact in high-quality zones consistently. His .411 postseason average (30 hits — an all-time record) wasn't powered by exit velocity but by contact quality and direction. Current metrics built around exit velo systematically undervalue this approach.</p>
+<p><strong>Data needed:</strong> Statcast bat-tracking data (now available from 2024+), spray angle, zone quadrant at contact. Feasible with current MLB infrastructure.</p>`,
+    players: ['Ernie Clement', 'Andres Gimenez', 'Myles Straw', 'Nathan Lukes']
+  },
+  {
+    title: 'ARAS — Arm Angle Run Added/Saved',
+    tag: 'Pitching',
+    short: 'Quantifies how much a pitcher\'s specific arm angle drives outcomes beyond what FIP or xERA capture.',
+    body: `<p>Current metrics don't isolate the <strong>arm-angle effect</strong> on outcomes. FIP treats Rogers and a conventional reliever identically if their K%, BB%, and HR rates match — but Rogers' value is specifically <em>generated by</em> his delivery angle.</p>
+<p><strong>The concept:</strong> Control for pitch velocity, movement, and zone location, then measure residual performance by arm angle bucket. ARAS shows how many runs a pitcher saves above a velocity/movement-matched baseline <em>specifically because of</em> their delivery angle. It also tracks how much arm angle drives K%, chase%, and contact degradation with repeated exposure.</p>
+<p><strong>The Trajekt angle:</strong> Yesavage and Rogers are both immune to Trajekt machine replication — the machines can't reach their release points. ARAS would formally tie this to outcomes, proving the competitive advantage is measurable and not just visually striking.</p>
+<p><strong>Why it matters for the Jays:</strong> Toronto intentionally assembled the most arm-angle-diverse bullpen in baseball. Quantifying the combined value of Yesavage + Rogers as a sequential sequence — beyond what each delivers individually — is analytically novel.</p>`,
+    players: ['Trey Yesavage', 'Tyler Rogers', 'Chase Lee', 'Dylan Cease']
+  },
+  {
+    title: 'HDRI — High-Density RISP Index',
+    tag: 'Batting — clutch',
+    short: 'A leverage-weighted RISP metric separating true clutch hitting from volume accumulation in medium-leverage situations.',
+    body: `<p>The problem with existing RISP stats: a bases-loaded at-bat in the 9th of a tied game is treated identically to a RISP situation in the 3rd inning of a blowout. WPA captures win probability but isn't RISP-specific. RE24 captures run expectancy but doesn't weight for game stakes.</p>
+<p><strong>The concept:</strong> HDRI = (Run expectancy change in RISP situations × Leverage index of that situation) / total RISP plate appearances. A density score for clutch run production — a player who produces runs in the highest-stakes RISP moments scores much higher than someone accumulating RISP hits in low-leverage situations.</p>
+<p><strong>Why it matters for the Jays:</strong> The 2025 postseason was defined by clutch moments — Vladdy's ALCS MVP, Springer's veteran clutch, Barger's October emergence. RBI and RISP average don't distinguish whether these moments came when the game was truly on the line. HDRI would retroactively prove the narrative and help predict 2026.</p>`,
+    players: ['Vladimir Guerrero Jr.', 'George Springer', 'Addison Barger', 'Ernie Clement', 'Kazuma Okamoto']
+  },
+  {
+    title: 'IDI — Infield Defensive Impact',
+    tag: 'Fielding',
+    short: 'A composite metric combining range, turn rate, positional flexibility, and pitcher GB% correlation.',
+    body: `<p>Current defensive metrics (DRS, OAA) evaluate fielders in isolation. They don't capture the <strong>system-level value of an elite infield</strong> — specifically, how a great infield multiplies the value of a ground-ball pitching staff.</p>
+<p><strong>The concept:</strong> Four components: (1) Range+ — OAA relative to position difficulty, (2) Turn Rate — double play conversion at different batted-ball speeds, (3) <strong>Flex Score</strong> — range of positions playable without quality drop, and (4) Staff Multiplier — the correlation between a fielder's presence and the pitching staff's GB% and ERA outcomes.</p>
+<p><strong>The Flex Score angle:</strong> Clement played 15 starts at 1B, 60 at 2B, 89 at 3B, and 29 at SS in 2025 — at Gold Glove-adjacent quality throughout. No current metric captures the roster value of this. Flex Score would be a genuinely new contribution to defensive analytics.</p>
+<p><strong>The Rogers-Clement loop:</strong> Rogers' 61.6% GB rate only creates value if the ball is converted to outs. IDI would formally quantify how much Gimenez and Clement amplify Rogers, Gausman, and Lauer's approaches.</p>`,
+    players: ['Ernie Clement', 'Andres Gimenez', 'Vladimir Guerrero Jr.', 'Alejandro Kirk']
+  },
+  {
+    title: 'AAVE — Arm Angle Variation Effect',
+    tag: 'Pitching — sequence',
+    short: 'Measures contact quality degradation when batters face back-to-back pitchers from maximally different arm angles.',
+    body: `<p>The Blue Jays' key competitive insight — using Yesavage and Rogers sequentially to give hitters "whiplash" — has no formal statistical framework to test or quantify it. Leverage Index is about game stakes, not sensory disruption.</p>
+<p><strong>The concept:</strong> Track a batter's exit velocity, launch angle, and contact rate in their first plate appearance after facing a pitcher with an arm angle ≥40° different from the previous pitcher. Control for pitch type, velocity, and zone. If the arm-angle disruption is real, you'd see measurable contact quality degradation after extreme transitions.</p>
+<p><strong>Extensions:</strong> (a) Does the AAVE effect decay with familiarity over a series? (b) Is it stronger for pull-heavy vs. opposite-field hitters? (c) Does it interact with handedness? Right-handed hitters facing Rogers from the extreme right side may have a different visual problem than lefties.</p>`,
+    players: ['Trey Yesavage', 'Tyler Rogers', 'Chase Lee', 'Jeff Hoffman']
+  },
+];
+
+let selected = {};
+let currentTab = 'batting';
+
+const COLORS = {
+  batting: { accent: '#1d6fd4', bg: 'rgba(29,111,212,0.12)' },
+  pitching: { accent: '#d44a1d', bg: 'rgba(212,74,29,0.12)' },
+  fielding: { accent: '#1da86b', bg: 'rgba(29,168,107,0.12)' },
+  composite: { accent: '#9b6dd4', bg: 'rgba(155,109,212,0.12)' },
+};
+
+function switchTab(tab) {
+  ['batting','pitching','fielding','composite','brainstorm'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-pill').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  currentTab = tab;
+}
+
+function filterMetrics(query, tab) {
+  const q = query.toLowerCase();
+  const list = (METRICS[tab] || []).filter(m =>
+    m.acronym.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) || m.purpose.toLowerCase().includes(q)
+  );
+  renderGrid(list, tab);
+}
+
+function renderGrid(list, tab) {
+  const grid = document.getElementById('grid-'+tab);
+  if (!list.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">No metrics found.</div>'; return; }
+  const c = COLORS[tab] || COLORS.batting;
+  grid.innerHTML = list.map(m => `
+    <div class="metric-card ${selected[tab]===m.acronym?'selected':''}" 
+         style="--card-accent:${c.accent}"
+         onclick="selectMetric('${m.acronym}','${tab}')">
+      <div class="card-acronym">${m.acronym}</div>
+      <div class="card-name">${m.name}</div>
+      <span class="card-badge" style="background:${c.bg};color:${c.accent}">${tab.charAt(0).toUpperCase()+tab.slice(1)}</span>
+    </div>
+  `).join('');
+}
+
+function selectMetric(acronym, tab) {
+  const prev = selected[tab];
+  selected[tab] = prev === acronym ? null : acronym;
+  renderGrid(METRICS[tab], tab);
+  const detailEl = document.getElementById('detail-'+tab);
+  if (!selected[tab]) { detailEl.innerHTML = ''; return; }
+  const m = METRICS[tab].find(x => x.acronym === acronym);
+  if (!m) return;
+  const c = COLORS[tab] || COLORS.batting;
+  detailEl.innerHTML = `
+    <div class="detail-panel">
+      <div class="detail-header">
+        <div>
+          <div class="detail-acronym" style="color:${c.accent}">${m.acronym}</div>
+        </div>
+        <div class="detail-fullname">${m.name}</div>
+      </div>
+      <div class="detail-section">
+        <div class="section-label">Purpose</div>
+        <div class="section-text">${m.purpose}</div>
+      </div>
+      <div class="detail-section">
+        <div class="section-label">Formula</div>
+        <div class="formula-block">${m.formula}</div>
+      </div>
+      <div class="detail-section">
+        <div class="section-label">What it reveals</div>
+        <div class="section-text">${m.reveals}</div>
+      </div>
+      <div class="detail-section">
+        <div class="section-label">Benchmarks</div>
+        <div class="scale-wrap">
+          <div class="scale-track">
+            <div class="scale-fill" style="width:${m.scale.fill}%;background:${c.accent}"></div>
+          </div>
+          <div class="scale-labels">
+            <span>Below avg: ${m.scale.low}</span>
+            <span>Avg: ${m.scale.avg}</span>
+            <span>Elite: ${m.scale.elite}</span>
+          </div>
+        </div>
+      </div>
+      <div class="detail-section jays-section">
+        <div class="jays-eyebrow"><div class="jays-dot"></div> Blue Jays 2026 context</div>
+        <div class="section-text">${m.jays}</div>
+      </div>
+    </div>
+  `;
+  setTimeout(() => detailEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+}
+
+function renderBrainstorm() {
+  document.getElementById('brainstorm-cards').innerHTML = BRAINSTORM.map((idea, i) => `
+    <div class="idea-card" id="idea-${i}">
+      <div class="idea-header" onclick="toggleIdea(${i})">
+        <div class="idea-header-text">
+          <div class="idea-title">${idea.title}</div>
+          <div class="idea-subtitle">${idea.short}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
+          <span class="idea-tag-pill">${idea.tag}</span>
+          <span class="chevron-icon" id="chev-${i}">▾</span>
+        </div>
+      </div>
+      <div class="idea-body" id="body-${i}">
+        ${idea.body}
+        <div class="player-chips">
+          ${idea.players.map(p => `<span class="player-chip">${p}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleIdea(i) {
+  const card = document.getElementById('idea-'+i);
+  const body = document.getElementById('body-'+i);
+  const chev = document.getElementById('chev-'+i);
+  const open = card.classList.toggle('open');
+  body.style.display = open ? 'block' : 'none';
+  chev.classList.toggle('open', open);
+}
+
+['batting','pitching','fielding','composite'].forEach(tab => renderGrid(METRICS[tab], tab));
+renderBrainstorm();
+</script>
+</body>
+</html>
